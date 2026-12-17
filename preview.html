@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibration Inspector 0.7.0 — GUI preview</title>
+<style>
+  /* Same design tokens as the extension panel; preview page adds a theme toggle. */
+  :root{color-scheme:light dark}
+  body{margin:0;padding:14px;height:100vh;box-sizing:border-box;overflow:hidden;
+       font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
+       background:#f4f6f8;color:#17202a}
+  body.dark{background:#10151b;color:#e6edf3}
+  .wrap{max-width:980px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex:none}
+  .toolbar h1{font-size:15px;margin:0}
+  .toolbar button{font:inherit;cursor:pointer;border-radius:6px;padding:4px 12px;
+    border:1px solid rgba(128,128,128,.4);background:rgba(128,128,128,.12);color:inherit}
+  .ci{--ci-accent:#38bdf8;--ci-border:rgba(128,128,128,.28)}
+  .ci{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}
+  .panel{flex:none;border:1px solid var(--ci-border);border-radius:12px;padding:8px 12px;
+    background:rgba(128,128,128,.07);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .head{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .title{font-weight:700;font-size:16px;line-height:1.2}
+  .muted{opacity:.7}.small{font-size:12px}.tiny{font-size:11px}
+  .badge{display:inline-block;padding:3px 12px;border-radius:999px;color:#fff;
+    font-size:12px;font-weight:600}
+  .ctl{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:8px}
+  .field{display:flex;flex-direction:column;gap:3px}
+  .label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.65}
+  select,input{font:inherit;color:inherit;background:rgba(128,128,128,.12);
+    border:1px solid var(--ci-border);border-radius:6px;padding:3px 8px}
+  .warn{display:flex;gap:8px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);
+    border-radius:8px;padding:7px 10px;font-size:12px;margin-top:8px}
+  .grid{flex:none;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .card{padding:9px 12px;border-radius:12px;cursor:pointer;background:rgba(128,128,128,.07);
+    box-shadow:0 1px 3px rgba(0,0,0,.12);border:2px solid rgba(128,128,128,.25);
+    transition:border-color .15s,background .15s}
+  .card:hover{background:rgba(128,128,128,.13)}
+  .card.sel{border-color:var(--ci-accent)}
+  .card-head{display:flex;gap:8px;align-items:center;justify-content:space-between}
+  .cam-name{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+  .sel .cam-name{color:var(--ci-accent)}
+  .viewing{font-size:10px;font-weight:700;letter-spacing:.05em;color:#0284c7;
+    background:rgba(56,189,248,.18);border:1px solid rgba(56,189,248,.5);
+    padding:1px 7px;border-radius:999px}
+  .big{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+  .num{font-size:32px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+  .bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:rgba(128,128,128,.2)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;margin-top:5px;
+    font-variant-numeric:tabular-nums}
+  .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 10px;margin-top:8px;
+    padding-top:8px;border-top:1px solid rgba(128,128,128,.2)}
+  .metric .value{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .note{flex:none;font-size:11px;opacity:.7}
+  .plotbar{flex:none;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:6px 10px;
+    border:1px solid var(--ci-border);border-radius:12px;background:rgba(128,128,128,.07)}
+  .seg{display:inline-flex;border:1px solid rgba(128,128,128,.35);border-radius:8px;overflow:hidden}
+  .seg button{font:inherit;border:0;padding:3px 11px;background:transparent;color:inherit;opacity:.75;cursor:pointer}
+  .seg button.on{font-weight:700;background:rgba(56,189,248,.25);opacity:1}
+  .plotbar>button{font:inherit;cursor:pointer;border-radius:6px;padding:3px 11px;color:inherit;
+    border:1px solid rgba(128,128,128,.4);background:rgba(128,128,128,.12)}
+  .viz{flex:1 1 auto;min-height:0;position:relative;border-radius:12px;overflow:hidden;
+    border:1px solid var(--ci-border);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .viz canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  .hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:rgba(230,237,243,.65);
+    background:rgba(11,15,20,.55);padding:2px 8px;border-radius:999px;pointer-events:none}
+  @media (max-height:640px){.subtitle,.sublabel,.note{display:none}.num{font-size:26px}
+    .card{padding:7px 10px}.metrics{margin-top:6px;padding-top:6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar">
+    <h1>Calibration Inspector — GUI preview (synthetic sample data)</h1>
+    <button id="theme" type="button">Toggle dark / light</button>
+  </div>
+
+  <div class="ci">
+    <div class="panel">
+      <div class="head">
+        <div>
+          <div class="title">AB123 &nbsp;·&nbsp; XYZ9 (example)</div>
+          <div class="small muted subtitle">Calibration Inspector · example robot</div>
+        </div>
+        <div style="text-align:right">
+          <span class="badge" style="background:#a16207"
+            title="Overall status = the worst-scoring camera. Thresholds are not yet validated acceptance limits.">Partial alignment</span>
+          <div class="tiny muted" style="margin-top:3px">3/3 cameras scored · worst: front_camera 72.0% green</div>
+        </div>
+      </div>
+      <div class="ctl">
+        <label class="field"><span class="label">Reference LiDAR</span>
+          <select><option>(none found)</option></select></label>
+        <label class="field"><span class="label">Ground z (m)</span>
+          <input style="width:90px" placeholder="model">
+          <span class="tiny muted sublabel">-0.100&nbsp; example ground z (set manually)</span></label>
+        <label class="field"><span class="label">Green band ± (mm)</span>
+          <input style="width:70px" value="30"></label>
+      </div>
+      <div class="warn">⚠&nbsp; No 3D LiDAR: camera floor is compared with the model ground only. Walls and X/Y/yaw are not checked.</div>
+    </div>
+
+    <div class="grid" id="cards"></div>
+
+    <div class="plotbar">
+      <span class="seg" id="views">
+        <button data-v="top" class="on" title="Look down from above">Top</button><button data-v="side" title="Look from the side">Side</button><button data-v="3d" title="Angled view">3D</button>
+      </span>
+      <button id="fit" title="Reset zoom, pan and rotation">Fit</button>
+      <span class="small muted">Sample floor points — try dragging the plot</span>
+    </div>
+    <div class="viz"><canvas id="plot"></canvas>
+      <div class="hint">drag to rotate · wheel to zoom · right-drag to pan</div></div>
+
+    <div class="note">Green = within ±30 mm of the model ground plane. Not a validated calibration
+      result; the reference LiDAR transform is assumed calibrated. Click a card to select it,
+      exactly as in the panel. Hover any metric for a plain-language explanation.</div>
+  </div>
+</div>
+
+<script>
+const CAMS=[
+ {name:"front_camera",g:72.0,r:27.0,b:1.0,status:"Partial alignment",color:"#a16207",
+  height:"+18 mm",angle:"1.2°",frames:5,range:"71–73%",dir:"Floor is mostly above the ground plane"},
+ {name:"left_camera",g:96.0,r:2.0,b:2.0,status:"Excellent alignment",color:"#15803d",
+  height:"-6 mm",angle:"0.8°",frames:5,range:"95–97%",dir:""},
+ {name:"right_camera",g:85.0,r:14.0,b:1.0,status:"Good alignment",color:"#4d7c0f",
+  height:"+4 mm",angle:"1.5°",frames:5,range:"84–86%",dir:"Floor is mostly above the ground plane"}];
+const grid=document.getElementById("cards");
+CAMS.forEach((c,i)=>{
+  const card=document.createElement("div");
+  card.className="card"+(i===0?" sel":"");
+  card.title="Click to view this camera in the plot below";
+  card.innerHTML=`
+    <div class="card-head"><div class="cam-name">${c.name}</div>
+      ${i===0?'<span class="viewing">VIEWING</span>':""}</div>
+    <div class="big"><span class="num" title="Share of floor points within ±30 mm of the model ground plane">${c.g.toFixed(1)}%</span>
+      <span class="small muted">green</span></div>
+    <span class="badge" style="background:${c.color};margin:6px 0 8px"
+      title=">90% Excellent · >80% Good · ≥60% Partial · ≥40% Poor · below that Misaligned">${c.status}</span>
+    <div class="bar" title="Green ${c.g}% · Red ${c.r}% above · Blue ${c.b}% below">
+      <div style="width:${c.g}%;background:#22c55e"></div>
+      <div style="width:${c.r}%;background:#ef4444"></div>
+      <div style="width:${c.b}%;background:#3b82f6"></div></div>
+    <div class="legend">
+      <span><span style="color:#22c55e">●</span> green ${c.g.toFixed(1)}%</span>
+      <span><span style="color:#ef4444">●</span> above ${c.r.toFixed(1)}%</span>
+      <span><span style="color:#3b82f6">●</span> below ${c.b.toFixed(1)}%</span></div>
+    ${c.dir?`<div class="tiny muted" style="margin-top:4px">${c.dir}</div>`:""}
+    <div class="metrics">
+      <div class="metric" title="Median floor height vs model ground; near 0 is aligned">
+        <div class="label">Height</div><div class="value">${c.height}</div></div>
+      <div class="metric" title="Floor tilt vs level; includes floor slope / robot pitch">
+        <div class="label">Angle</div><div class="value">${c.angle}</div></div>
+      <div class="metric" title="Usable frames pooled (minimum 3, up to 5)">
+        <div class="label">Frames</div><div class="value">${c.frames}</div></div>
+      <div class="metric" title="Green % range across individual frames; wide = disagreement">
+        <div class="label">Spread</div><div class="value">${c.range}</div></div>
+    </div>`;
+  card.onclick=()=>{document.querySelectorAll(".card").forEach(x=>{
+      x.classList.remove("sel");const v=x.querySelector(".viewing");if(v)v.remove();});
+    card.classList.add("sel");
+    const pill=document.createElement("span");pill.className="viewing";pill.textContent="VIEWING";
+    card.querySelector(".card-head").appendChild(pill);};
+  grid.appendChild(card);
+});
+/* Orbit demo: same projection as the extension (yaw about Z, pitch clamped). */
+const PRESETS={top:{az:0,elev:Math.PI/2},side:{az:Math.PI/2,elev:0},"3d":{az:0.6,elev:0.8}};
+let az=PRESETS.top.az,elev=PRESETS.top.elev,zoom=1,panX=0,panY=0;
+const cv=document.getElementById("plot"),ctx2=cv.getContext("2d");
+const PTS=[];for(let x=-2.6;x<=2.6;x+=0.09)for(let y=-2.6;y<=2.6;y+=0.09)
+  PTS.push([x,y,-0.100+0.012*Math.sin(x*2.1)*Math.cos(y*1.7)]);
+function paint(){const w=cv.width,h=cv.height;ctx2.fillStyle="#0b0f14";ctx2.fillRect(0,0,w,h);
+  const se=Math.sin(elev),sc=Math.min(w,h)/(5+2*Math.max(0,se))*zoom;
+  const cx=w/2+panX,cy=h*(0.72-0.10*Math.max(0,se))+panY;
+  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(elev);
+  for(const[x,y,z]of PTS){const x2=x*ca-y*sa,y2=x*sa+y*ca;
+    const hh=z+0.100;ctx2.fillStyle=Math.abs(hh)<=0.03?"#22c55e":hh>0?"#ef4444":"#3b82f6";
+    ctx2.fillRect(cx-y2*sc,cy-(x2*se+z*ce)*sc,2,2);}}
+function size(){cv.width=cv.clientWidth;cv.height=cv.clientHeight;paint();}
+addEventListener("resize",size);size();
+let drag=null;
+cv.onwheel=e=>{e.preventDefault();zoom=Math.max(0.3,Math.min(8,zoom*(e.deltaY<0?1.15:1/1.15)));paint();};
+cv.oncontextmenu=e=>e.preventDefault();
+cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,pan:e.button===2||e.button===1||e.shiftKey};
+  cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing";};
+cv.onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  drag.x=e.clientX;drag.y=e.clientY;
+  if(drag.pan){panX+=dx;panY+=dy;}
+  else{az+=dx*0.01;elev=Math.max(-1.55,Math.min(1.55,elev+dy*0.01));
+    document.querySelectorAll("#views button").forEach(b=>b.classList.toggle("on",b.dataset.v==="3d"));}
+  paint();};
+cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.style.cursor="grab";};
+document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>{
+  az=PRESETS[b.dataset.v].az;elev=PRESETS[b.dataset.v].elev;
+  document.querySelectorAll("#views button").forEach(x=>x.classList.toggle("on",x===b));paint();});
+document.getElementById("fit").onclick=()=>{zoom=1;panX=0;panY=0;
+  const cur=document.querySelector("#views button.on").dataset.v;
+  az=PRESETS[cur].az;elev=PRESETS[cur].elev;paint();};
+document.getElementById("theme").onclick=()=>document.body.classList.toggle("dark");
+if(matchMedia("(prefers-color-scheme: dark)").matches)document.body.classList.add("dark");
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+node_modules/
+*.mcap
+*.bag
+*.db3
+rosbag*/
+.DS_Store

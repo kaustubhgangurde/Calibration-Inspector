@@ -1,0 +1,1 @@
+{"description":"Offline, read-only check of depth-camera floor alignment against a reference LiDAR or model ground plane, from MCAP recordings.","displayName":"Calibration Inspector","license":"MIT","main":"./dist/extension.js","name":"calibration-inspector","publisher":"kaustubhgangurde","version":"0.8.0"}
